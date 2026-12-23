@@ -1,6 +1,6 @@
 {
   "name": "dsh-subagent-cap",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "DSH (DeepSeek Harness) plugin: limits the number of concurrently running subagents per session (default 0, so delegation stays blocked until you raise it), with reject-or-queue enforcement, a real in-flight-aware slot allocator, and a settings UI. Settings are ordinary volatile plugin Config, edited from the plugin's own settings section and persisted by DSH into the profile patch.",
   "keywords": [
     "dsh",
@@ -52,9 +52,9 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.1 <5.0.0",
-    "@deepseek-ai/schemastery": ">=3.18.2 <4.0.0",
     "@deepseek-ai/dsh-settings": ">=0.1.2-rc.1 <1.0.0",
     "@deepseek-ai/dsh-typert-protocol": ">=0.1.2-rc.1 <1.0.0",
+    "@deepseek-ai/schemastery": ">=3.18.2 <4.0.0",
     "react": ">=18.2.0 <20.0.0"
   },
   "engines": {
@@ -79,10 +79,13 @@
     }
   },
   "scripts": {
-    "test": "node --test test/pure.test.mjs test/pre-execute.test.mjs test/rpc.test.mjs test/client-slots.test.mjs test/manifest.test.mjs"
+    "test": "node --test test/pure.test.mjs test/pre-execute.test.mjs test/rpc.test.mjs test/client-slots.test.mjs test/manifest.test.mjs test/render.test.mjs"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": ">=4.0.1 <5.0.0",
-    "@deepseek-ai/dsh-typert-protocol": ">=0.1.0-rc.6 <1.0.0"
+    "@deepseek-ai/dsh-typert-protocol": ">=0.1.0-rc.6 <1.0.0",
+    "jsdom": "^31.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

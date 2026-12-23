@@ -51,6 +51,7 @@ dsh-subagent-cap@1.2.2 is incompatible with dsh 0.2.0-rc.2: peerDependencies {..
   - `subagents` 服務不再有 `listChildren(parentId)`，探索改為 `listDescendants(rootId)`（列帶 `kind` / `activity` / `depth`，直屬子層是 `depth 1`）。舊碼呼叫不存在的方法每次都丟出例外、被 catch 成「0 個執行中」，上限只剩 `inFlight` 會計在撐；現在優先走 `listDescendants`，舊版 DSH 仍回退 `listChildren`。
   - Plugins 設定區不再有 `settings.plugins.tab` 這個 slot。0.3.0-rc.2 的 Plugins 頁會把「登記者模組等於該列模組」的 `settings.section` 頁面自動掛到外掛自己的頁面（config ledger + `settings.section.view` factory），所以只註冊 `settings.section` 就同時涵蓋兩個入口；對還有該 slot 的舊版 DSH，`settings.plugins.tab` 的註冊仍然保留（`slots.inject` 對未宣告的 slot 是安靜的 no-op）。
 - **1.4.1 的診斷修正**：安裝/HMR 重組的瞬間，client 的 settings mirror 可能還拿著「外掛安裝前」的 describe，設定表單快照是 `unavailable`，紅色診斷（「Host 沒有提供 namespace…」）**只評估一次就永遠留著**，還蓋住左下角的設定按鈕。現在診斷**按 key 追蹤、隨快照重新評估**——表單一旦可用就自動消失；底欄提示也改成**點一下收起**、移到右下角，不再遮住設定按鈕。
+- **1.4.2 修正設定頁整頁空白**：`useRuntimeState()` 回傳的是快照「值」，但頁面元件把它當 `[state, setState]` 成對解構——第一次渲染就拋出例外，slot 錯誤邊界把整個 entry **abdicate**，設定頁從此 silently 空白（`settings.section` 佔位顯示 `active: false`）。這個 bug 從 1.3.x 就存在，但所有測試都用 stubbed React、從不真正渲染元件，所以一直是綠的。1.4.2 改回正確合約（hook 改用 `useSyncExternalStore`，輪詢隨第一個訂閱者啟動、最後一個離開時停止），並新增 `test/render.test.mjs`：用**真 React 19 + jsdom** 掛載設定頁，鎖住「渲染不拋出、頁面真的畫出內容」。
 - Browser 半部的 `inject` 現在包含 `remote` 與 `configForms`（由 `@deepseek-ai/dsh-client-ui-settings` 提供）。這與第一方外掛（如 `dsh-client-ui-theme`）一致：**沒有設定服務就沒有地方持久化**，所以整個 client 半部不會啟動。若你的 profile 刻意不含設定 UI 套件，設定頁會整個消失（此時 Cordis 不會啟動 fiber，連診斷框都畫不出來）。標準 `web` profile 都含這個套件。
 
 ## 自我診斷
