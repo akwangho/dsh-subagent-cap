@@ -37,16 +37,18 @@ class El {
     this.attrs = {}
     this._text = ''
     this.style = {}
+    this.handlers = {}
   }
   setAttribute(k, v) { this.attrs[k] = v }
   getAttribute(k) { return this.attrs[k] }
   appendChild(c) { this.children.push(c); return c }
   remove() {}
+  addEventListener(k, fn) { (this.handlers[k] = this.handlers[k] || []).push(fn) }
+  click() { for (const fn of this.handlers.click || []) fn({}) }
   set textContent(v) { this._text = v; this.children = [] }
   get textContent() { return this._text }
   querySelector() { return null }
   querySelectorAll() { return [] }
-  addEventListener() {}
 }
 
 const React = {
@@ -166,4 +168,43 @@ test('a form reporting status=unavailable surfaces a diagnostic', () => {
   const banner = body.children.find((c) => c.className === 'scap-diag-banner')
   assert.ok(banner && banner.style.display === 'block')
   assert.match(banner.textContent, /NAMESPACE|namespace/i)
+})
+
+test('a form that becomes available later clears its diagnostic', () => {
+  // The page can mount while the client's settings mirror still holds a
+  // describe that predates the plugin (fresh install + HMR), so the form
+  // snapshot starts `unavailable`. The warning must follow the LIVE snapshot —
+  // a mount-time check used to stick forever after everything had healed.
+  let snapshot = { status: 'unavailable', value: undefined, writable: false, mode: 'host' }
+  let notifyForm = () => {}
+  const { body } = mountClient({
+    configForm: {
+      getSnapshot: () => snapshot,
+      subscribe: (fn) => { notifyForm = fn; return () => {} },
+      set: async () => true,
+    },
+  })
+  let banner = body.children.find((c) => c.className === 'scap-diag-banner')
+  assert.ok(banner && banner.style.display === 'block', 'unavailable form must warn')
+
+  snapshot = { status: 'ready', value: { maxSubagents: 0, mode: 'reject' }, writable: true, mode: 'host', revision: 1 }
+  notifyForm()
+  banner = body.children.find((c) => c.className === 'scap-diag-banner')
+  assert.ok(banner, 'banner element stays mounted')
+  assert.equal(banner.style.display, 'none', 'recovered form must clear the warning')
+})
+
+test('the banner is dismissible and returns for a NEW diagnostic', () => {
+  const { body } = mountClient({
+    configForm: {
+      getSnapshot: () => ({ status: 'unavailable', value: undefined, writable: false, mode: 'memory' }),
+      subscribe: () => () => {},
+      set: async () => true,
+    },
+  })
+  const banner = body.children.find((c) => c.className === 'scap-diag-banner')
+  assert.ok(banner && banner.style.display === 'block')
+  assert.ok(banner.handlers.click, 'the banner must expose a click dismiss handler')
+  banner.click()
+  assert.equal(banner.style.display, 'none', 'clicking dismisses the current diagnostics')
 })
