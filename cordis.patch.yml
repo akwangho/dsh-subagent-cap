@@ -1,0 +1,7 @@
+# dsh-subagent-cap bundle: mounts the plugin's own module as one Host row.
+# The row id MUST stay `subagent-cap` — it is the plugin's settings namespace
+# (lib/config.js NAMESPACE) and the browser half addresses the settings form
+# through it.
+- insert:
+    - id: subagent-cap
+      name: 'dsh-subagent-cap'

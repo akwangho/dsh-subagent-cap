@@ -26,16 +26,22 @@
   "exports": {
     ".": "./lib/index.js",
     "./client": "./lib/client.js",
+    "./icon": "./icon.svg",
     "./package.json": "./package.json",
     "./locale/*": "./locale/*"
   },
   "files": [
+    "cordis.patch.yml",
+    "icon.svg",
     "lib",
     "locale",
     "README.md",
     "LICENSE"
   ],
   "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
     "client": {
       "platform": "web",
       "inject": [
