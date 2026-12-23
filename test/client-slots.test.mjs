@@ -2,20 +2,19 @@
 //
 // Why this file exists
 // --------------------
-// The plugin registered its settings page ONLY on `settings.section` (the main
-// Settings navigation list). The Plugins settings section does not read that
-// slot: it renders the selected plugin's page with
+// The plugin's settings page must be reachable from BOTH surfaces:
 //
-//     renderSlot("settings.plugins.tab", {}, { only: single.id })
+// 1. `settings.section` — the Settings navigation list and, since
+//    DSH 0.3.0-rc.2, the Plugins page as well: the Plugins page's config
+//    ledger lists `settings.section` entries by their registering module and
+//    renders them on the plugin's own row page.
+// 2. `settings.plugins.tab` — the slot older DSH builds rendered the selected
+//    plugin's page from, keyed by the plugin's profile entry id. No owner
+//    declares it any more on 0.3.0-rc.2 (there `slots.inject` is a silent
+//    no-op), but the registration keeps those older builds covered.
 //
-// i.e. it looks the page up on `settings.plugins.tab` keyed by the plugin's
-// profile entry id. So picking the plugin in Settings -> Plugins showed
-// nothing. It stayed invisible because we also declare
-// `settings.configure({ auto: false })`, which tells DSH NOT to auto-generate a
-// page to fill the gap.
-//
-// Neither the host tests nor a visual check caught it — the page really was
-// registered, just on a surface nobody was looking at. So these tests assert the
+// Neither surface's absence is visible from behavior alone — the page really
+// is registered, just where nobody is looking. So these tests assert the
 // registration itself: both slots, keyed by the plugin's entry id.
 
 import assert from 'node:assert/strict'

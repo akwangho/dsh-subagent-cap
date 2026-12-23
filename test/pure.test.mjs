@@ -106,7 +106,7 @@ test('isDelegateTool classifies only delegate spawns', () => {
 })
 
 test('DEFAULTS is frozen and matches the documented defaults', () => {
-  assert.deepEqual({ ...DEFAULTS }, { maxSubagents: 1, mode: 'reject' })
+  assert.deepEqual({ ...DEFAULTS }, { maxSubagents: 0, mode: 'reject' })
   assert.equal(Object.isFrozen(DEFAULTS), true)
   assert.throws(() => { DEFAULTS.maxSubagents = 9 }, TypeError)
 })

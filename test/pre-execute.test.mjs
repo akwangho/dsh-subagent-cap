@@ -16,7 +16,7 @@ import * as plugin from '../lib/index.js'
 // A controllable fake ctx: settable running children, live Config references, and
 // captured event listeners. `reflect.provide` satisfies the Cordis Service
 // constructor used by TypertRemoteService.
-function makeHarness({ maxSubagents = 1, mode = 'queue', withSettings = true } = {}) {
+function makeHarness({ maxSubagents = 1, mode = 'queue', withSettings = true, subagents } = {}) {
   const listeners = {}
   let running = []
   let stored = { maxSubagents, mode }
@@ -44,6 +44,7 @@ function makeHarness({ maxSubagents = 1, mode = 'queue', withSettings = true } =
     effect: (cb) => { const d = cb(); return typeof d === 'function' ? d : () => {} },
     fiber: { name: 'dsh-subagent-cap' },
   }
+  if (subagents) ctx.subagents = subagents
 
   const dispose = plugin.apply(ctx, refs)
 
@@ -236,4 +237,26 @@ test('dispose denies any still-queued waiters (no wedge on plugin stop)', async 
   await settle(30)
   assert.equal(c2 && c2.kind, 'deny')
   assert.match(c2.reason, /stopped/i)
+})
+
+test('running children are read via listDescendants (DSH 0.3.0-rc.2), depth 1 only', async () => {
+  // 0.3.0-rc.2 removed `subagents.listChildren`; discovery is
+  // `listDescendants(rootId)` whose rows carry kind/activity/depth. A running
+  // grandchild (depth 2) belongs to the child's own per-session cap, and a
+  // diagnostic row is not a child at all.
+  const h = makeHarness({
+    maxSubagents: 1,
+    mode: 'reject',
+    subagents: {
+      listDescendants: async () => [
+        { id: 'c1', kind: 'child', activity: 'running', depth: 1 },
+        { id: 'g1', kind: 'child', activity: 'running', depth: 2 },
+        { id: 'x', kind: 'diagnostic', activity: 'running', depth: 1 },
+      ],
+    },
+  })
+  const r = await h.listeners['tools/pre-execute'](h.delegate('c9'), allow)
+  assert.equal(r.kind, 'deny')
+  assert.match(r.reason, /\(1\/1 running\)/)
+  h.dispose()
 })

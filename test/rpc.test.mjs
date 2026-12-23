@@ -22,7 +22,7 @@ function harness({ values = {}, withSettings = true } = {}) {
   const disposers = []
 
   const state = {
-    maxSubagents: 1,
+    maxSubagents: 0,
     mode: 'reject',
     ...values,
   }
@@ -55,7 +55,7 @@ function harness({ values = {}, withSettings = true } = {}) {
       // settings page policy as an effect on it.
       if (deps.includes('settings') && settingsSvc) cb({ settings: settingsSvc, effect: ctx.effect, fiber: ctx })
     },
-    subagents: { listChildren: async () => [] },
+    subagents: { listDescendants: async () => [] },
     effect(cb) {
       const dispose = cb()
       if (typeof dispose === 'function') disposers.push(dispose)
@@ -90,7 +90,7 @@ function harness({ values = {}, withSettings = true } = {}) {
 test('getState reports defaults on a fresh mount', () => {
   const h = harness()
   const s = h.svc.getState()
-  assert.equal(s.maxSubagents, 1)
+  assert.equal(s.maxSubagents, 0, 'the shipped default cap is 0')
   assert.equal(s.mode, 'reject')
   assert.equal(typeof s.version, 'string')
   assert.deepEqual(s.rejections, [])
@@ -98,7 +98,7 @@ test('getState reports defaults on a fresh mount', () => {
 
 test('a live Config commit changes the cap without a remount', () => {
   const h = harness()
-  assert.equal(h.svc.getState().maxSubagents, 1)
+  assert.equal(h.svc.getState().maxSubagents, 0)
   h.commit({ maxSubagents: 5 })
   assert.equal(h.svc.getState().maxSubagents, 5)
   h.commit({ mode: 'queue' })
@@ -114,7 +114,7 @@ test('an out-of-range or invalid committed value is clamped, never trusted', () 
   h.commit({ maxSubagents: -2 })
   assert.equal(h.svc.getState().maxSubagents, 0, 'negative clamps to 0')
   h.commit({ maxSubagents: 'abc' })
-  assert.equal(h.svc.getState().maxSubagents, 1, 'invalid -> default 1')
+  assert.equal(h.svc.getState().maxSubagents, 0, 'invalid -> default 0')
   h.commit({ mode: 'bogus' })
   assert.equal(h.svc.getState().mode, 'reject', 'unknown mode -> reject')
 })
@@ -124,11 +124,11 @@ test('a settings/document-updated event for our namespace re-reads config', () =
   // Mutate the reference WITHOUT the Loader event, so the only thing that can
   // make the controller notice is the settings-service notification.
   h.values.maxSubagents = 7
-  assert.equal(h.svc.getState().maxSubagents, 1, 'not observed yet')
+  assert.equal(h.svc.getState().maxSubagents, 0, 'not observed yet')
 
   // Another plugin's namespace must not be mistaken for ours.
   h.listeners['settings/document-updated'][0]('some-other-plugin', 3)
-  assert.equal(h.svc.getState().maxSubagents, 1, 'foreign namespace ignored')
+  assert.equal(h.svc.getState().maxSubagents, 0, 'foreign namespace ignored')
 
   h.listeners['settings/document-updated'][0]('subagent-cap', 4)
   assert.equal(h.svc.getState().maxSubagents, 7, 'our namespace re-reads config')
@@ -142,7 +142,7 @@ test('the plugin declares its own settings page so DSH does not auto-generate on
 test('a missing settings service still boots on defaults', () => {
   const h = harness({ withSettings: false })
   const s = h.svc.getState()
-  assert.equal(s.maxSubagents, 1)
+  assert.equal(s.maxSubagents, 0)
   assert.equal(s.mode, 'reject')
   assert.equal(h.settingsConfigured(), false)
 })
@@ -153,7 +153,7 @@ test('plain-value config (no references) is accepted, keeping the controller tes
     on: () => {},
     get: () => undefined,
     inject: () => {},
-    subagents: { listChildren: async () => [] },
+    subagents: { listDescendants: async () => [] },
     effect: () => () => {},
     reflect: { provide: (n, i) => services.set(n, i) },
   }
@@ -178,7 +178,7 @@ test('a throwing config reference degrades to the default instead of crashing', 
     mode: { get() { throw new Error('ref exploded') } },
   })
   const s = services.get('subagentCap').getState()
-  assert.equal(s.maxSubagents, 1)
+  assert.equal(s.maxSubagents, 0, 'a throwing reference degrades to the shipped default 0')
   assert.equal(s.mode, 'reject')
 })
 

@@ -31,7 +31,7 @@ const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const manifest = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
 
 // DSH runtimes this plugin must keep loading on.
-const SUPPORTED_DSH = ['0.1.2-rc.1', '0.1.2-rc.8', '0.2.0-rc.2', '0.2.0', '0.3.0-rc.1', '0.9.9']
+const SUPPORTED_DSH = ['0.1.2-rc.1', '0.1.2-rc.8', '0.2.0-rc.2', '0.2.0', '0.3.0-rc.1', '0.3.0-rc.2', '0.9.9']
 // A 1.0 DSH is a real breaking release; a plugin must NOT silently claim it.
 const UNSUPPORTED_DSH = ['1.0.0', '2.0.0']
 
