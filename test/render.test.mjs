@@ -57,7 +57,7 @@ test('the settings page renders with real React instead of crashing', async () =
           rpcCalls.push({ channel, endpoint, payload })
           assert.deepEqual(payload, { args: {} }, 'the getState payload must carry exactly one plain args field')
           if (rpcCalls.length > 1) return new Promise(() => {})
-          return { ok: true, value: { version: '1.4.2', maxSubagents: 0, mode: 'reject', queue: [], waiters: [], rejections: [] } }
+          return { ok: true, value: { version: '1.5.0', maxSubagents: 0, mode: 'reject', disableReadImages: false, queue: [], waiters: [], rejections: [] } }
         },
       },
     },
@@ -112,6 +112,7 @@ test('the settings page renders with real React instead of crashing', async () =
   assert.match(html, /Subagent 上限/, 'the page heading must render')
   assert.match(html, /目前上限：0/, 'the live cap value must render')
   assert.match(html, /拒絕/, 'the mode controls must render')
+  assert.match(html, /Read Images/, 'the Read Images switch must render')
 
   // Deliberately keep the window/document globals: a straggler poll microtask
   // may run after the test, and node:test runs this file in its own process.

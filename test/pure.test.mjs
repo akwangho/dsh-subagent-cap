@@ -15,11 +15,13 @@ import {
   DEFAULT_MODE,
   DEFAULTS,
   DELEGATE_TOOLS,
+  READ_IMAGE_TOOL,
   normalizeMode,
   normalizeMax,
   sanitize,
   canAdmit,
   denyReason,
+  readImagesDisabledReason,
   isDelegateTool,
 } from '../lib/pure.js'
 
@@ -55,14 +57,24 @@ test('normalizeMode coerces any non-"queue" to "reject"', () => {
 })
 
 test('sanitize handles full, partial, and empty input', () => {
-  assert.deepEqual(sanitize({ maxSubagents: 3, mode: 'queue' }), { maxSubagents: 3, mode: 'queue' })
-  assert.deepEqual(sanitize({ maxSubagents: 3 }), { maxSubagents: 3, mode: DEFAULT_MODE })
-  assert.deepEqual(sanitize({ mode: 'queue' }), { maxSubagents: DEFAULT_MAX, mode: 'queue' })
-  assert.deepEqual(sanitize({}), { maxSubagents: DEFAULT_MAX, mode: DEFAULT_MODE })
-  assert.deepEqual(sanitize(undefined), { maxSubagents: DEFAULT_MAX, mode: DEFAULT_MODE })
-  assert.deepEqual(sanitize(null), { maxSubagents: DEFAULT_MAX, mode: DEFAULT_MODE })
+  const off = { disableReadImages: false }
+  assert.deepEqual(sanitize({ maxSubagents: 3, mode: 'queue' }), { maxSubagents: 3, mode: 'queue', ...off })
+  assert.deepEqual(sanitize({ maxSubagents: 3 }), { maxSubagents: 3, mode: DEFAULT_MODE, ...off })
+  assert.deepEqual(sanitize({ mode: 'queue' }), { maxSubagents: DEFAULT_MAX, mode: 'queue', ...off })
+  assert.deepEqual(sanitize({}), { maxSubagents: DEFAULT_MAX, mode: DEFAULT_MODE, ...off })
+  assert.deepEqual(sanitize(undefined), { maxSubagents: DEFAULT_MAX, mode: DEFAULT_MODE, ...off })
+  assert.deepEqual(sanitize(null), { maxSubagents: DEFAULT_MAX, mode: DEFAULT_MODE, ...off })
   // out-of-range clamping flows through
-  assert.deepEqual(sanitize({ maxSubagents: 999, mode: 'xx' }), { maxSubagents: MAX_MAX, mode: DEFAULT_MODE })
+  assert.deepEqual(sanitize({ maxSubagents: 999, mode: 'xx' }), { maxSubagents: MAX_MAX, mode: DEFAULT_MODE, ...off })
+})
+
+test('sanitize coerces the Read Images switch strictly', () => {
+  assert.equal(sanitize({ disableReadImages: true }).disableReadImages, true)
+  assert.equal(sanitize({ disableReadImages: false }).disableReadImages, false)
+  assert.equal(sanitize({ disableReadImages: 'yes' }).disableReadImages, false, 'only a literal true ticks it')
+  assert.equal(sanitize({ disableReadImages: 1 }).disableReadImages, false)
+  assert.equal(sanitize({}).disableReadImages, false, 'absent -> off')
+  assert.equal(sanitize(undefined).disableReadImages, false)
 })
 
 test('canAdmit enforces the strict running+inFlight < cap contract', () => {
@@ -106,7 +118,12 @@ test('isDelegateTool classifies only delegate spawns', () => {
 })
 
 test('DEFAULTS is frozen and matches the documented defaults', () => {
-  assert.deepEqual({ ...DEFAULTS }, { maxSubagents: 0, mode: 'reject' })
+  assert.deepEqual({ ...DEFAULTS }, { maxSubagents: 0, mode: 'reject', disableReadImages: false })
   assert.equal(Object.isFrozen(DEFAULTS), true)
   assert.throws(() => { DEFAULTS.maxSubagents = 9 }, TypeError)
+})
+
+test('the Read Images switch gates the read_image tool name', () => {
+  assert.equal(READ_IMAGE_TOOL, 'read_image')
+  assert.match(readImagesDisabledReason(), /read_image/)
 })

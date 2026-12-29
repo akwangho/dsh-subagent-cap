@@ -24,12 +24,14 @@ function harness({ values = {}, withSettings = true } = {}) {
   const state = {
     maxSubagents: 0,
     mode: 'reject',
+    disableReadImages: false,
     ...values,
   }
   // Config arrives as cordis references, exactly as the Loader passes it.
   const refs = {
     maxSubagents: { get: () => state.maxSubagents },
     mode: { get: () => state.mode },
+    disableReadImages: { get: () => state.disableReadImages },
   }
 
   let configured = false

@@ -1,6 +1,6 @@
 # dsh-subagent-cap
 
-限制**單一會話（session）**中「同時執行」的 subagent 總數，可由使用者在設定頁動態調整，**預設為 0**（除非在設定頁調高上限，否則禁止啟動新的 subagent），並支援「拒絕」或「排隊等待」兩種達上限策略。設定是一般的 **volatile plugin Config**，由 DSH 寫回 profile 的 `cordis.patch.yml`，跨會話／重啟程序皆保留。
+限制**單一會話（session）**中「同時執行」的 subagent 總數，可由使用者在設定頁動態調整，**預設為 0**（除非在設定頁調高上限，否則禁止啟動新的 subagent），並支援「拒絕」或「排隊等待」兩種達上限策略；另可勾選**停用 Read Images（read_image）工具**。設定是一般的 **volatile plugin Config**，由 DSH 寫回 profile 的 `cordis.patch.yml`，跨會話／重啟程序皆保留。
 
 > 這是一個**可安裝的獨立 DSH plugin**（非動態外掛）。安裝後會掛載到你的 profile，重啟 `dsh web` 後生效。
 
@@ -15,6 +15,7 @@
 - **拒絕模式（預設）**：達上限時，`subagent` / `subagent_fork` / `workflow` 委派會被 `deny`，並附原因文字。
 - **排隊模式**：達上限時**真的把 `tools/pre-execute` 的 waterfall 決策掛住**（不 deny），等 `subagent/end` 或該次呼叫 settle 釋出名額後再依 FIFO 放行；等待期間若呼叫被 abort 則取消並 deny。
 - **模式切換不會卡住**：把策略從 `queue` 切成 `reject` 時，**即使當下仍然滿載**，所有排隊中的委派也會立刻被 deny（模式檢查先於名額檢查），不會繼續懸著等到有名額才釋放。
+- **停用 Read Images（1.5.0）**：設定頁的勾選框寫進 volatile Config 的 `disableReadImages`；Host 在 `tools/pre-execute` 對 `read_image` 直接回 `deny`（同一條 waterfall，即時生效、免重啟），並在 system prompt 補一行告知模型該工具已停用。被擋下的呼叫照樣列在「最近被阻擋的委派」清單。
 
 ## 設定項目
 
@@ -22,6 +23,7 @@
 | --- | --- | --- |
 | 每個會話最大 subagent 數 | 同時執行上限（0–100，0＝禁止新委派） | 0 |
 | 達上限策略 | `reject`（拒絕）或 `queue`（排隊） | reject |
+| 停用 Read Images 工具 | 勾選後，模型呼叫 `read_image` 時在 dispatch 前即被 `deny`（不影響你自己看圖） | 未勾選 |
 
 ## 設定如何儲存（volatile Config）
 

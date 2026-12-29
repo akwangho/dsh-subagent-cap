@@ -27,6 +27,7 @@ function makeHarness({ maxSubagents = 1, mode = 'queue', withSettings = true, su
   const refs = {
     maxSubagents: { get: () => stored.maxSubagents },
     mode: { get: () => stored.mode },
+    disableReadImages: { get: () => stored.disableReadImages },
   }
 
   const settings = withSettings ? { configure: () => () => {} } : undefined
@@ -258,5 +259,46 @@ test('running children are read via listDescendants (DSH 0.3.0-rc.2), depth 1 on
   const r = await h.listeners['tools/pre-execute'](h.delegate('c9'), allow)
   assert.equal(r.kind, 'deny')
   assert.match(r.reason, /\(1\/1 running\)/)
+  h.dispose()
+})
+
+test('the Read Images switch denies read_image before dispatch', async () => {
+  const h = makeHarness({ maxSubagents: 1, mode: 'reject' })
+  h.commit({ disableReadImages: true })
+  const r = await h.listeners['tools/pre-execute'](
+    { name: 'read_image', agent: { id: 'sess-000000000000' }, callId: 'r1' }, allow)
+  assert.equal(r.kind, 'deny')
+  assert.match(r.reason, /read_image/)
+  h.dispose()
+})
+
+test('read_image passes through when the switch is off', async () => {
+  const h = makeHarness({ maxSubagents: 1, mode: 'reject' })
+  const r = await h.listeners['tools/pre-execute'](
+    { name: 'read_image', agent: { id: 'sess-000000000000' }, callId: 'r2' }, allow)
+  assert.deepEqual(r, { kind: 'allow' })
+  h.dispose()
+})
+
+test('toggling the Read Images switch live takes effect without a remount', async () => {
+  const h = makeHarness({ maxSubagents: 1, mode: 'reject' })
+  const pre = h.listeners['tools/pre-execute']
+  const readCall = () => ({ name: 'read_image', agent: { id: 'sess-000000000000' }, callId: 'r' })
+  assert.deepEqual((await pre(readCall(), allow)), { kind: 'allow' })
+  h.commit({ disableReadImages: true })   // loader/volatile-update -> adoptConfig
+  assert.equal((await pre(readCall(), allow)).kind, 'deny')
+  h.commit({ disableReadImages: false })
+  assert.deepEqual((await pre(readCall(), allow)), { kind: 'allow' })
+  h.dispose()
+})
+
+test('the Read Images switch does not disturb the subagent cap', async () => {
+  const h = makeHarness({ maxSubagents: 1, mode: 'reject' })
+  h.commit({ disableReadImages: true })
+  const pre = h.listeners['tools/pre-execute']
+  // read_image denied by the switch...
+  assert.equal((await pre({ name: 'read_image', agent: { id: 's' }, callId: 'r1' }, allow)).kind, 'deny')
+  // ...while the subagent cap still governs delegates (0 running, cap 1 -> allow).
+  assert.deepEqual((await pre(h.delegate('c1'), allow)), { kind: 'allow' })
   h.dispose()
 })
